@@ -1,0 +1,61 @@
+# 500 — Workflow
+
+## Before commit
+
+1. `make lint` — fix all issues.
+2. `make test` — must pass with race detector.
+3. Touched connection state, timers, or block transport? Run `make stress-quick` (or `make stress-test` for a broader sweep).
+4. Touched a decoder or parser? Run `make fuzz-test` (extend with `FUZZ_TIME=5m` if warranted).
+5. Changed exported API or documented behavior? Update `README.md` / `sml/README.md` / `doc.go`.
+
+## Commits
+
+See `550-git-conventions.md` for branch, commit-message, and pull-request conventions.
+
+## Review checklist
+
+- [ ] Correctness
+- [ ] `hsms.ConnStateMgr` transitions remain race-free
+- [ ] `DataMessage.Free` idempotency preserved
+- [ ] `hsmsss` and `secs1` still satisfy `hsms.Connection` / `hsms.Session`
+- [ ] No `internal/` types in public signatures or docs
+- [ ] No unnecessary allocs on encode / decode / per-message paths
+- [ ] Fuzz targets extended for new decoder entry points
+- [ ] Docs updated for exported API changes
+- [ ] New comments and prose use semantic linefeeds; no stable text rewrapped (`400-documentation.md`)
+
+## Make targets
+
+```bash
+# First-time setup (or after .linter.go.mod changes)
+make update-tools
+
+# Lint, format, vet
+make lint                # pinned golangci-lint run
+make fmt                 # pinned golangci-lint fmt (goimports etc.)
+make vet
+make check               # lint + vet
+
+# Tests
+make test build-tests    # -short suite; compile-only
+make test-all            # full suite (no -short)
+make bench
+make stress-test stress-quick
+make fuzz-test           # FUZZ_TIME=30s default
+make coverage coverage-report
+make clean clean-coverage
+
+# Module hygiene
+make gomod-tidy gomod-vendor update-gomod mod-verify
+make update-pkg-cache
+
+# tools/gemgen (separate Go module -- root lint/test/ci never reach it on their own)
+make lint-gemgen          # pinned linter, default + integration build tag
+make test-gemgen          # gemgen's own unit tests
+make test-gemgen-integration  # real-compile guard against secs2 (build tag: integration)
+
+# CI entry point
+make ci                  # check + test + gemgen lint/test/integration
+```
+
+Run `make` with no target for a categorized help list.
